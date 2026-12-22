@@ -73,10 +73,14 @@ pub fn check_load16(s: &[u8], at: usize) -> Result<(), Violation> {
 }
 ```
 
-A runnable end-to-end version lives in [`demo/`](demo/): a Rust
-client that calls a verified Rattle library through FFI (the library
-is mocked there, the checks are real), and `./demo/run.sh` walks
-through generate, compile, and run.
+Two runnable demos live in [`demo/`](demo/):
+
+- [`demo/`](demo/run.sh): a Rust client calling a verified Rattle
+  library through FFI. The library is mocked (no toolchain needed);
+  the contracts and the checks are real.
+- [`demo/real/`](demo/real/): the same story without mocks. cargo-rattle
+  proves and compiles a real Rattle crate with the real toolchain, and
+  the client calls the compiled `.so`. Needs Docker.
 
 ## What v0 does not check
 

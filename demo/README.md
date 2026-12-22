@@ -32,3 +32,10 @@ the compiled export: a raw read with no bounds check.
 
 The script runs the four steps: generate, compile the checks as a
 library, compile the client against them, run.
+
+## The real version
+
+This demo mocks the FFI boundary because building the real `.so`
+needs the Rattle toolchain. The unmocked version, with the real
+toolchain proving and compiling a real Rattle crate, lives in
+[`real/`](real/) and needs Docker.

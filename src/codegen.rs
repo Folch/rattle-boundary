@@ -417,8 +417,10 @@ fn emit_num(e: &Expr, ctx: &translate::Ctx) -> Result<String, String> {
             let r = emit_num(rhs, ctx)?;
             if *op == BinOp::Pow {
                 // i128::wrapping_pow takes a u32 exponent; negative
-                // exponents are out of scope for v0.
-                return Ok(format!("({l}).wrapping_pow((({r}) as u32))"));
+                // exponents are out of scope for v0. The cast binds
+                // tighter than any operator emit_num can return, so
+                // no extra parentheses are needed around the exponent.
+                return Ok(format!("({l}).wrapping_pow({r} as u32)"));
             }
             let m = match op {
                 BinOp::Add => "wrapping_add",

@@ -1,0 +1,71 @@
+// Copied verbatim from cB-Sigma/cargo-rattle, examples/adder/src/lib.rt.
+// cargo-rattle is Apache-2.0 (c) 2026 Abhinav Gautam.
+//! A tiny library for a Rust `main`.
+
+use std::alloc::Heap;
+
+// Only a crate with `main` gets the default allocator, so a library that uses `std` marks one.
+#[global_allocator]
+static HEAP: Heap = Heap;
+
+/// Adds two numbers. Each caller proves that the sum fits.
+pub fn add(a: u32, b: u32) -> u32
+    requires { a + b < 2 ^ 32 }
+    ensures { result ≡ a + b }
+{
+    a + b
+}
+
+/// What foreign code calls. It can't prove anything, so this checks for it, and saturates.
+#[unsafe(no_mangle)]
+pub extern "C" fn adder_add(a: u32, b: u32) -> u32 {
+    if a > u32::MAX - b { u32::MAX } else { add(a, b) }
+}
+
+/// Adds two numbers whose sum fits. Foreign code can't prove that it does, so its wrapper is `unsafe`.
+#[unsafe(no_mangle)]
+pub extern "C" fn adder_add_exact(a: u32, b: u32) -> u32
+    requires { a + b < 2 ^ 32 }
+    ensures { result ≡ a + b }
+{
+    add(a, b)
+}
+
+/// Adds up a slice, wrapping around on overflow. A slice crosses to C as its address and its length.
+#[unsafe(no_mangle)]
+pub extern "C" fn adder_sum(values: &[u32]) -> u64 {
+    let mut sum = 0u64;
+    for value in values {
+        sum = sum.wrapping_add(*value as u64);
+    }
+    sum
+}
+
+/// Doubles each number in place, wrapping around on overflow.
+#[unsafe(no_mangle)]
+pub extern "C" fn adder_double_all(values: &mut [u32]) {
+    for value in values {
+        *value = value.wrapping_mul(2);
+    }
+}
+
+/// What a slice of numbers adds up to. A `#[repr(C)]` struct whose fields are all `pub` crosses by value.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Stats {
+    pub count: usize,
+    pub sum: u64,
+}
+
+/// Counts and adds up a slice.
+#[unsafe(no_mangle)]
+pub extern "C" fn adder_stats(values: &[u32]) -> Stats {
+    Stats { count: values.len(), sum: adder_sum(values) }
+}
+
+/// Adds `other` into `into`, wrapping around on overflow. References cross as they are.
+#[unsafe(no_mangle)]
+pub extern "C" fn adder_merge(into: &mut Stats, other: &Stats) {
+    into.count = into.count.wrapping_add(other.count);
+    into.sum = into.sum.wrapping_add(other.sum);
+}

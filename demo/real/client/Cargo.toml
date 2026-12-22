@@ -1,0 +1,10 @@
+[package]
+name = "real-demo"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# This package is its own workspace, so the repo root workspace does
+# not build it: it needs the Rattle toolchain, which only exists in
+# the demo image.
+[workspace]
