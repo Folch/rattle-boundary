@@ -40,7 +40,7 @@ fn run(args: &[String]) -> Result<(), String> {
 fn usage() -> String {
     "usage:\n  \
      rattle-boundary parse [--json] <files...>   show contracts and status\n  \
-     rattle-boundary gen --out <file.rs> <files...>   emit a check module\n  \
+     rattle-boundary gen [--module] --out <file.rs> <files...>   emit a check module\n  \
      rattle-boundary report <files...>           summary of what is checked"
         .to_string()
 }
@@ -50,6 +50,7 @@ struct CmdArgs {
     files: Vec<String>,
     json: bool,
     out: Option<String>,
+    module: bool,
 }
 
 fn parse_cmd_args(args: &[String], allow_json: bool, allow_out: bool) -> Result<CmdArgs, String> {
@@ -57,11 +58,13 @@ fn parse_cmd_args(args: &[String], allow_json: bool, allow_out: bool) -> Result<
         files: Vec::new(),
         json: false,
         out: None,
+        module: false,
     };
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
             "--json" if allow_json => out.json = true,
+            "--module" if allow_out => out.module = true,
             "--out" if allow_out => {
                 i += 1;
                 out.out = Some(
@@ -127,7 +130,7 @@ fn cmd_gen(args: &[String]) -> Result<(), String> {
         .iter()
         .map(|a| (a.file_name.clone(), a.functions.clone()))
         .collect();
-    let module = codegen::generate(&pairs).map_err(|errors| errors.join("\n"))?;
+    let module = codegen::generate(&pairs, cmd.module).map_err(|errors| errors.join("\n"))?;
     match &cmd.out {
         Some(path) => {
             std::fs::write(path, &module).map_err(|e| format!("cannot write {path}: {e}"))?;

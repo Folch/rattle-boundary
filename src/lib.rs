@@ -61,7 +61,7 @@ pub fn load16(s: &[u8], at: usize) -> u16
         assert!(f.has_checked_requires());
         assert!(!f.has_checked_ensures());
 
-        let module = codegen::generate(&[(a.file_name.clone(), vec![f.clone()])]).unwrap();
+        let module = codegen::generate(&[(a.file_name.clone(), vec![f.clone()])], false).unwrap();
         assert!(module.contains("pub fn check_load16"));
         assert!(module.contains("not checked (unknown function 'specs.Loaded')"));
 

@@ -213,7 +213,7 @@ fn synthetic_fixture_covers_the_refusal_paths() {
 fn generated_module_compiles_and_the_checks_run() {
     let a = analyze("bytes_excerpt.rt", &read_fixture("bytes_excerpt.rt"));
     let module =
-        codegen::generate(&[(a.file_name.clone(), a.functions.clone())]).expect("generate");
+        codegen::generate(&[(a.file_name.clone(), a.functions.clone())], false).expect("generate");
 
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).to_path_buf();
     std::fs::create_dir_all(&dir).unwrap();

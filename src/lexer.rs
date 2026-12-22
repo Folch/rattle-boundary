@@ -122,6 +122,7 @@ pub fn lex(text: &str) -> Result<Vec<Tok>, LexError> {
             '*' => Tok::Op("*"),
             '/' => Tok::Op("/"),
             '%' => Tok::Op("%"),
+            '^' => Tok::Op("^"),
             '×' => Tok::Op("×"),
             '⊎' => Tok::Op("⊎"),
             '→' => Tok::Op("→"),

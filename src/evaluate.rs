@@ -103,6 +103,12 @@ fn eval_bin(op: BinOp, l: Val, r: Val) -> Result<Val, String> {
         (BinOp::Add, Val::Int(a), Val::Int(b)) => Ok(Val::Int(a.wrapping_add(b))),
         (BinOp::Sub, Val::Int(a), Val::Int(b)) => Ok(Val::Int(a.wrapping_sub(b))),
         (BinOp::Mul, Val::Int(a), Val::Int(b)) => Ok(Val::Int(a.wrapping_mul(b))),
+        (BinOp::Pow, Val::Int(a), Val::Int(b)) => {
+            if b < 0 {
+                return Err("negative exponent is not evaluated".to_string());
+            }
+            Ok(Val::Int(a.wrapping_pow(b as u32)))
+        }
         (BinOp::Div, _, _) | (BinOp::Mod, _, _) => {
             Err("division and remainder are not evaluated".to_string())
         }
@@ -183,6 +189,22 @@ mod tests {
         assert_eq!(eval_text("p → q", &env), Ok(Val::Bool(true)));
         env.boolean("p", true);
         assert_eq!(eval_text("p → q", &env), Ok(Val::Bool(false)));
+    }
+
+    #[test]
+    fn evaluates_exponentiation() {
+        let mut env = Env::new();
+        env.int("a", u32::MAX as i128);
+        env.int("b", 1);
+        // a + b < 2 ^ 32 fails for u32::MAX + 1
+        assert_eq!(eval_text("a + b < 2 ^ 32", &env), Ok(Val::Bool(false)));
+        env.int("b", 0);
+        assert_eq!(eval_text("a + b < 2 ^ 32", &env), Ok(Val::Bool(true)));
+        // 2 ^ 32 = 4294967296 exactly
+        assert_eq!(
+            eval_text("2 ^ 32 ≡ 4294967296", &Env::new()),
+            Ok(Val::Bool(true))
+        );
     }
 
     #[test]

@@ -259,8 +259,20 @@ pub fn infer(e: &Expr, ctx: &Ctx) -> Result<Kind, String> {
                         Err(format!("arithmetic needs numbers (got {lk:?} and {rk:?})"))
                     }
                 }
-                BinOp::Div | BinOp::Mod => {
-                    Err("division and remainder are not checked in v0".to_string())
+                BinOp::Div | BinOp::Mod | BinOp::Pow => {
+                    if *op == BinOp::Pow {
+                        // Exponentiation is checked; division and
+                        // remainder are not (v0).
+                        if lk == Kind::Num && rk == Kind::Num {
+                            Ok(Kind::Num)
+                        } else {
+                            Err(format!(
+                                "exponentiation needs numbers (got {lk:?} and {rk:?})"
+                            ))
+                        }
+                    } else {
+                        Err("division and remainder are not checked in v0".to_string())
+                    }
                 }
                 BinOp::Eq | BinOp::Ne => {
                     if lk == Kind::Slice && rk == Kind::Slice {

@@ -149,6 +149,8 @@ pub enum BinOp {
     Mul,
     Div,
     Mod,
+    /// `^`, exponentiation
+    Pow,
     /// `×` or `&&`
     And,
     /// `⊎` or `||`
@@ -172,6 +174,7 @@ impl BinOp {
             BinOp::Mul => "*",
             BinOp::Div => "/",
             BinOp::Mod => "%",
+            BinOp::Pow => "^",
             BinOp::And => "×",
             BinOp::Or => "⊎",
             BinOp::Imp => "→",

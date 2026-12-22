@@ -169,26 +169,29 @@ impl Parser {
                 if is_pub {
                     self.skip_ws();
                 }
-                if self.eat_word("fn") {
-                    let f = self.parse_function(is_pub, !top, attrs);
+                if let Some(f) = self.parse_fn_maybe_extern(attrs, is_pub, top) {
                     items.push(Item::Function(Box::new(f)));
                     continue;
                 }
                 continue;
             }
 
-            if self.peek_word() == "fn" {
-                self.pos += 2;
-                let f = self.parse_function(false, !top, Vec::new());
-                items.push(Item::Function(Box::new(f)));
+            if self.peek_word() == "extern" || self.peek_word() == "fn" {
+                if let Some(f) = self.parse_fn_maybe_extern(Vec::new(), false, top) {
+                    items.push(Item::Function(Box::new(f)));
+                    continue;
+                }
+                // extern { } block or extern crate: skip as an item.
+                let kind = static_item_kind(&self.peek_word());
+                self.skip_item();
+                items.push(Item::Other { kind, line });
                 continue;
             }
 
             if self.peek_word() == "pub" {
                 self.pos += 3;
                 self.skip_ws();
-                if self.eat_word("fn") {
-                    let f = self.parse_function(true, !top, Vec::new());
+                if let Some(f) = self.parse_fn_maybe_extern(Vec::new(), true, top) {
                     items.push(Item::Function(Box::new(f)));
                     continue;
                 }
@@ -323,6 +326,37 @@ impl Parser {
     }
 
     // -- functions -----------------------------------------------------
+
+    /// After `pub` and/or attributes, parse `extern "ABI" fn` or `fn`.
+    /// Returns None when no function follows, so the caller can fall
+    /// back to item skipping (`extern { }` blocks, `extern crate`).
+    fn parse_fn_maybe_extern(
+        &mut self,
+        attrs: Vec<String>,
+        is_pub: bool,
+        top: bool,
+    ) -> Option<Function> {
+        if self.peek_word() == "extern" {
+            let save = self.pos;
+            self.pos += "extern".len();
+            self.skip_ws();
+            if self.peek() == Some('"') {
+                self.skip_string();
+                self.skip_ws();
+                if self.peek_word() != "fn" {
+                    self.pos = save;
+                }
+            } else {
+                self.pos = save;
+            }
+        }
+        self.skip_ws();
+        if self.eat_word("fn") {
+            Some(self.parse_function(is_pub, !top, attrs))
+        } else {
+            None
+        }
+    }
 
     /// Parse a function. The cursor sits right after the `fn` keyword.
     fn parse_function(&mut self, is_pub: bool, in_impl: bool, attrs: Vec<String>) -> Function {
@@ -1059,9 +1093,9 @@ impl ExprParser {
         lhs
     }
 
-    // mul := unary (("*"|"/"|"%") unary)*
+    // mul := pow (("*"|"/"|"%") pow)*
     fn parse_mul(&mut self) -> Expr {
-        let mut lhs = self.parse_unary();
+        let mut lhs = self.parse_pow();
         loop {
             let op = match self.peek_op() {
                 Some("*") => BinOp::Mul,
@@ -1070,7 +1104,7 @@ impl ExprParser {
                 _ => break,
             };
             self.pos += 1;
-            let rhs = self.parse_unary();
+            let rhs = self.parse_pow();
             lhs = Expr::Bin {
                 op,
                 lhs: Box::new(lhs),
@@ -1078,6 +1112,21 @@ impl ExprParser {
             };
         }
         lhs
+    }
+
+    // pow := unary ("^" pow)?  (right-associative, binds tighter than *)
+    fn parse_pow(&mut self) -> Expr {
+        let base = self.parse_unary();
+        if self.peek_op() == Some("^") {
+            self.pos += 1;
+            let exp = self.parse_pow();
+            return Expr::Bin {
+                op: BinOp::Pow,
+                lhs: Box::new(base),
+                rhs: Box::new(exp),
+            };
+        }
+        base
     }
 
     fn parse_unary(&mut self) -> Expr {
@@ -1350,5 +1399,32 @@ fn main() -> u8
         // hex literals
         let e = parse_clause_expr("0 < 0x80_0000").unwrap();
         assert!(matches!(e, Expr::Bin { op: BinOp::Lt, .. }));
+    }
+
+    #[test]
+    fn structures_exponentiation() {
+        // From cargo-rattle's adder crate: a + b < 2 ^ 32
+        let e = parse_clause_expr("a + b < 2 ^ 32").unwrap();
+        // The comparison sits on top; its right side is a power.
+        match &e {
+            Expr::Bin {
+                op: BinOp::Lt, rhs, ..
+            } => {
+                assert!(matches!(rhs.as_ref(), Expr::Bin { op: BinOp::Pow, .. }));
+            }
+            other => panic!("unexpected shape: {other:?}"),
+        }
+        // Right-associative: 2 ^ 3 ^ 2 parses as 2 ^ (3 ^ 2).
+        let e = parse_clause_expr("2 ^ 3 ^ 2").unwrap();
+        match &e {
+            Expr::Bin {
+                op: BinOp::Pow,
+                rhs,
+                ..
+            } => {
+                assert!(matches!(rhs.as_ref(), Expr::Bin { op: BinOp::Pow, .. }));
+            }
+            other => panic!("unexpected shape: {other:?}"),
+        }
     }
 }
