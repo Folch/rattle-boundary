@@ -5,6 +5,7 @@ edition = "2021"
 rust-version = "1.85"
 description = "Turn Rattle contracts into runtime checks for the Rust side of the boundary"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/Folch/rattle-boundary"
 readme = "README.md"
 keywords = ["rattle", "antt", "formal-verification", "ffi", "contracts"]
 categories = ["development-tools", "development-tools::ffi"]

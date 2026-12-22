@@ -1,7 +1,14 @@
 # rattle-boundary
 
+[![CI](https://github.com/Folch/rattle-boundary/actions/workflows/ci.yml/badge.svg)](https://github.com/Folch/rattle-boundary/actions/workflows/ci.yml)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
+
 Turn Rattle contracts into runtime checks for the Rust side of the
 boundary.
+
+**Status: v0.** A research tool for a language in research preview, by
+an unofficial community project. Not affiliated with or endorsed by
+Anthropic.
 
 Rattle proves that a function meets its `requires` and `ensures`
 clauses, but only for callers that prove them too. A Rust caller cannot
@@ -18,6 +25,24 @@ self-contained Rust module with the checks. Call the generated
 violates a precondition gets a `Violation` with the clause text and the
 argument values, instead of undefined behavior.
 
+The real demo ([`demo/real/`](demo/real/), no mocks: the Rattle toolchain
+proves and compiles a real crate, and the client calls the compiled
+`.so`) in one run:
+
+```text
+== the real pipeline: Rattle source -> .so -> Rust calls ==
+
+adder_add(2, 3) = 5
+adder_add(u32::MAX, 7) = 4294967295 (saturates)
+
+caller with a=u32::MAX, b=1: caught before the call:
+  adder_add_exact: requires clause violated: a + b < 2 ^ 32 (a=4294967295, b=1)
+unchecked, the same call returned 0: u32::MAX + 1 wrapped, no error
+
+caller with a=40, b=2: check passed, call returned 42
+verify confirmed the ensures clause: result ≡ a + b
+```
+
 ```text
 .rt source -> parse -> classify -> generate / report / json
 ```
@@ -26,11 +51,11 @@ argument values, instead of undefined behavior.
 
 - Free functions (no `self`) whose parameters are numbers, booleans,
   or slices (`&[T]`, `&mut [T]`).
-- Clauses built from integer arithmetic (`+`, `-`, `*`), comparisons
-  (`<`, `≤`, `>`, `≥`), equality (`≡`, and `≢` read as inequality),
-  boolean connectives (`×`, `⊎`, `→`), and `length` over slice
-  parameters. The slice reading `s.now` / `s.old` is the slice itself;
-  before the call both are the argument.
+- Clauses built from integer arithmetic (`+`, `-`, `*`, `^`),
+  comparisons (`<`, `≤`, `>`, `≥`), equality (`≡`, and `≢` read as
+  inequality), boolean connectives (`×`, `⊎`, `→`), and `length` over
+  slice parameters. The slice reading `s.now` / `s.old` is the slice
+  itself; before the call both are the argument.
 - Named and anonymous `requires` / `ensures` clauses.
 - Tuple results (`(u8, u8)`) accessed as `result.0` / `result.1`.
 
@@ -100,23 +125,39 @@ clause evaluates the contract text against concrete values at run
 time. It does not extend the formal proof, and it says nothing about
 timing, termination, or memory safety.
 
+## Install
+
+Requires Rust 1.85 or newer. The tool reads source text only; it does
+not need the Rattle toolchain.
+
+```sh
+# from GitHub
+cargo install --git https://github.com/Folch/rattle-boundary
+
+# or from a clone
+git clone https://github.com/Folch/rattle-boundary
+cd rattle-boundary && cargo install --path .
+```
+
 ## Usage
 
 ```sh
 # what is checkable, and why not
-cargo run -- report your_crate/src/lib.rt
+rattle-boundary report your_crate/src/lib.rt
 
 # machine-readable output
-cargo run -- parse --json your_crate/src/lib.rt
+rattle-boundary parse --json your_crate/src/lib.rt
 
-# generate a check module
-cargo run -- gen --out checks.rs your_crate/src/lib.rt
+# generate a check module (standalone: compiles with a bare rustc)
+rattle-boundary gen --out checks.rs your_crate/src/lib.rt
+
+# ...or as a module to include into another crate (omits the inner
+# allow attributes, which include! rejects)
+rattle-boundary gen --module --out checks.rs your_crate/src/lib.rt
 ```
 
 Then compile `checks.rs` into your Rust project (as a module, or with
 `rustc --crate-type lib`) and call `check_*` before the Rattle export.
-The tool reads source text only; it does not need the Rattle
-toolchain.
 
 ## Relation to cargo-rattle
 
