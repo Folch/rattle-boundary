@@ -1,6 +1,7 @@
 # rattle-boundary
 
 [![CI](https://github.com/Folch/rattle-boundary/actions/workflows/ci.yml/badge.svg)](https://github.com/Folch/rattle-boundary/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/rattle-boundary.svg)](https://crates.io/crates/rattle-boundary)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
 Turn Rattle contracts into runtime checks for the Rust side of the
@@ -131,7 +132,10 @@ Requires Rust 1.85 or newer. The tool reads source text only; it does
 not need the Rattle toolchain.
 
 ```sh
-# from GitHub. The package name is required: the repo also carries a
+# from crates.io
+cargo install rattle-boundary
+
+# or from GitHub. The package name is required: the repo also carries a
 # demo package with a binary, and cargo install searches the whole
 # repo for Cargo.toml files.
 cargo install --git https://github.com/Folch/rattle-boundary rattle-boundary
