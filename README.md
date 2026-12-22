@@ -131,8 +131,10 @@ Requires Rust 1.85 or newer. The tool reads source text only; it does
 not need the Rattle toolchain.
 
 ```sh
-# from GitHub
-cargo install --git https://github.com/Folch/rattle-boundary
+# from GitHub. The package name is required: the repo also carries a
+# demo package with a binary, and cargo install searches the whole
+# repo for Cargo.toml files.
+cargo install --git https://github.com/Folch/rattle-boundary rattle-boundary
 
 # or from a clone
 git clone https://github.com/Folch/rattle-boundary
