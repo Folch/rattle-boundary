@@ -75,7 +75,8 @@ fn emit_header(out: &mut String, files: &[(String, Vec<FunctionStatus>)]) {
          // Arithmetic uses wrapping i128 operations: contract expressions\n\
          // that overflow i128 are out of scope for v0 checks.\n\
          \n\
-         #![allow(clippy::all)]\n\n",
+         #![allow(clippy::all)]\n\
+         #![allow(unused_parens)]\n\n",
         env!("CARGO_PKG_VERSION"),
         names.join(", ")
     ));
@@ -413,7 +414,8 @@ fn emit_num(e: &Expr, ctx: &translate::Ctx) -> Result<String, String> {
     }
 }
 
-/// Emit `length <slice param>` as `(name.len() as i128)`.
+/// Emit `length <slice param>` as `name.len() as i128`. No outer
+/// parentheses: every use site adds its own.
 fn emit_slice_len(e: &Expr) -> Result<String, String> {
     let inner = match e {
         Expr::Group(inner) => inner.as_ref(),
@@ -421,7 +423,7 @@ fn emit_slice_len(e: &Expr) -> Result<String, String> {
     };
     if let Expr::Path(path) = inner {
         let head = path.split('.').next().unwrap_or(path);
-        return Ok(format!("({head}.len() as i128)"));
+        return Ok(format!("{head}.len() as i128"));
     }
     Err("length expects a slice parameter".to_string())
 }
@@ -468,7 +470,7 @@ pub fn load16(s: &[u8], at: usize) -> u16
         let out = gen(src);
         assert!(out.contains("pub fn check_load16(s: &[u8], at: usize) -> Result<(), Violation>"));
         assert!(out.contains("wrapping_add"));
-        assert!(out.contains("(s.len() as i128)"));
+        assert!(out.contains("s.len() as i128"));
         assert!(out.contains("function: \"load16\""));
         // No verify: the ensures clause is absent, and there is no
         // checkable ensures anyway.

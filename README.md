@@ -55,12 +55,12 @@ pub fn load16(s: &[u8], at: usize) -> u16
 generates:
 
 ```rust
-/// Contract of `load16` from bytes_excerpt.rt (line 9).
+/// Contract of `load16` from tests/fixtures/bytes_excerpt.rt (line 10).
 /// - requires `at + 2 ≤ length s.now`: checked
 /// - ensures `specs.Loaded 2 result (drop at s.now)`: not checked (unknown function 'specs.Loaded')
 pub fn check_load16(s: &[u8], at: usize) -> Result<(), Violation> {
-    let __detail = format!("at={at}, len(s)={}", s.len());
-    if (!((at as i128).wrapping_add(2i128) <= (s.len() as i128))) {
+    let __detail = format!("len(s)={}, at={at}", s.len());
+    if !((((at as i128).wrapping_add(2i128)) <= (s.len() as i128))) {
         return Err(Violation {
             function: "load16",
             clause: None,
@@ -72,6 +72,11 @@ pub fn check_load16(s: &[u8], at: usize) -> Result<(), Violation> {
     Ok(())
 }
 ```
+
+A runnable end-to-end version lives in [`demo/`](demo/): a Rust
+client that calls a verified Rattle library through FFI (the library
+is mocked there, the checks are real), and `./demo/run.sh` walks
+through generate, compile, and run.
 
 ## What v0 does not check
 
