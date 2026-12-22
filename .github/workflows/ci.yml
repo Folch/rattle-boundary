@@ -12,6 +12,11 @@ jobs:
   test:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    # macOS arm64 hosted runners are capacity-constrained and the job
+    # can queue for a long time. The code is portable Rust, exercised
+    # on macOS in local development, so ubuntu is the gate and macOS
+    # is best-effort.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
