@@ -1,0 +1,53 @@
+// Synthetic fixture written for rattle-boundary tests.
+// Not part of anthropics/rattle. Shapes follow the contract syntax
+// documented in rattle/docs/GUIDE.md and REFERENCE.md.
+
+pub fn imply_fn(flag: bool, limit: u8) -> bool
+    requires { limit < 10 → flag ≢ false }
+{
+    flag
+}
+
+pub fn div_fn(a: u8, b: u8) -> u8
+    requires { a / b < 10 }
+{
+    a
+}
+
+pub fn list_fn(x: u8) -> u8
+    requires { x ≡ [1, 2][0] }
+{
+    x
+}
+
+pub fn io_fn(x: u8) -> u8
+    always io { Own (specs.Thing) io.log }
+    requires { x < 10 }
+{
+    x
+}
+
+pub fn unknown_fn(x: u8) -> u8
+    requires { x < ALL }
+{
+    x
+}
+
+pub fn unsupported_fn(data: Vec<u8>) -> usize
+    requires { x < 10 }
+{
+    0
+}
+
+pub fn method_fn(&self, x: u8) -> u8
+    requires { x < 10 }
+{
+    x
+}
+
+pub fn tuple_fn(n: u8) -> (u8, u8)
+    requires { n < 100 }
+    ensures sum { result.0 + result.1 ≡ n }
+{
+    (n / 2, n - n / 2)
+}

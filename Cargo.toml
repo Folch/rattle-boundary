@@ -1,0 +1,16 @@
+[package]
+name = "rattle-boundary"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Turn Rattle contracts into runtime checks for the Rust side of the boundary"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["rattle", "antt", "formal-verification", "ffi", "contracts"]
+categories = ["development-tools", "development-tools::ffi"]
+
+# No dependencies by design. The tool only reads source text, and the
+# modules it generates are standalone (they inline their own Violation
+# type), so consumers add nothing to their dependency tree.
+
+[dependencies]
